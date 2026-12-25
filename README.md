@@ -32,6 +32,14 @@ A rule that is not in the file keeps the value above. An unknown rule stops the 
 
 Exit code 1 means that a check failed. Exit code 2 means that the command could not run.
 
+### Extra rules
+
+These rules run only when the rules file has them.
+
+| Rule | Finds |
+|---|---|
+| `still` | No joint value changes for more than this number of seconds |
+
 ## Library
 
 ```ts

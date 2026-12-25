@@ -1,4 +1,4 @@
-export type Rules = { min: number; max: number; gap: number; joints: boolean; frames: boolean; copies: boolean };
+export type Rules = { min: number; max: number; gap: number; joints: boolean; frames: boolean; copies: boolean; still?: number };
 export type Recording = { seconds: number; rows: number[][]; time: number[]; frames: number[] | null; missing: number };
 export type Report = { name: string; checked: boolean; seconds: number; rows: number; issues: string[] };
 const TIME = /^(t|time|timestamp)(_s|_ms)?$/i, FRAME = /^frame(_index)?$/i, SKIP = /^(index|episode_index|task_index|task|episode)$/i;
@@ -35,6 +35,11 @@ export function check(name: string, r: Recording | null, rules: Rules): Report {
 	for (let i = 1; i < r.time.length; i++) { const d = r.time[i] - r.time[i - 1]; if (d <= 0) back = true; if (d > gap) { gap = d; at = r.time[i - 1] - r.time[0]; } }
 	if (back) issues.push("The time does not increase in every row.");
 	if (gap * 1000 > rules.gap + 1e-6) issues.push(`Time gap of ${Math.round(gap * 1000)} ms at ${at.toFixed(1)} s. The limit is ${rules.gap} ms.`);
+	if (rules.still !== undefined) {
+		let start = 0, long = 0, from = 0;
+		for (let i = 1; i < r.rows.length; i++) { if (r.rows[i].some((x, j) => x !== r.rows[i - 1][j])) start = i; if (r.time[i] - r.time[start] > long) { long = r.time[i] - r.time[start]; from = r.time[start] - r.time[0]; } }
+		if (long > rules.still + 1e-9) issues.push(`No joint moves for ${long.toFixed(1)} s at ${from.toFixed(1)} s. The limit is ${rules.still} s.`);
+	}
 	if (rules.joints && r.missing) issues.push(`Joint data is missing in ${r.missing} of ${r.rows.length} rows.`);
 	if (rules.frames) {
 		if (!r.frames) issues.push("There is no frame number column.");

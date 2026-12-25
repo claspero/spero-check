@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.0
+
+- Extra rule `still`: find a part where no joint moves.
+
 ## v0.6.0
 
 - A rules file can have only the rules that you change. An unknown rule stops the tool.

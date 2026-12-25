@@ -36,3 +36,8 @@ test("a rules file can have only the rules that change", async (t) => {
   assert.equal((await rule({ min: 1, frames: false })).status, 0);
   const x = await rule({ mim: 1 }); assert.equal(x.status, 2); assert.match(x.stderr, /unknown rule: mim/); assert.equal((await rule({ min: "1" })).status, 2);
 });
+test("the still rule finds a robot that stops", () => {
+  const stop = parse("a.csv", csv((i) => wave(i < 10 || i > 30 ? i : 10)))!;
+  assert.deepEqual(check("a", stop, { ...rules, still: 1 }).issues, []); assert.match(check("a", stop, { ...rules, still: 0.5 }).issues[0], /1\.0 s at 0\.5 s/);
+  assert.deepEqual(check("a", stop, rules).issues, []); assert.deepEqual(check("a", parse("a.csv", csv(wave)), { ...rules, still: 0.1 }).issues, []);
+});
