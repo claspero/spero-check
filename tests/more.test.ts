@@ -55,3 +55,7 @@ test("the summary counts each file once", async () => {
   const s = summary(checkAll([...files, { name: "a.mp4", hash: "v", rec: null }], { ...rules, min: 10, frames: true }));
   assert.deepEqual([s.files, s.passed, s.failed, s.unchecked], [26, 20, 5, 1]); assert.ok(s.seconds > 200);
 });
+test("a damaged JSON line has a clear message", () => {
+  const good = Array.from({ length: 30 }, (_, i) => JSON.stringify({ timestamp: i / 10, joint: [i, i * 2] })), read = (l: string[]) => check("a", parse("a.jsonl", l.join("\n")), rules).issues;
+  assert.deepEqual(read(good), []); assert.deepEqual(read(good.with(9, good[9].slice(0, 8))), ["1 line is not valid JSON."]); assert.deepEqual(read(["null", "{", ...good]), ["2 lines are not valid JSON."]);
+});

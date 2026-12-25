@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.11.0
+
+- Damaged JSON lines have their own message. Before, the report said that a time value was missing.
+
 ## v0.10.0
 
 - `summary`: the totals of a batch. The command line tool shows them in the last line.

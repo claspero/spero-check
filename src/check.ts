@@ -1,5 +1,5 @@
 export type Rules = { min: number; max: number; gap: number; joints: boolean; frames: boolean; copies: boolean; still?: number; jump?: number; rate?: number };
-export type Recording = { seconds: number; rows: number[][]; time: number[]; frames: number[] | null; missing: number };
+export type Recording = { seconds: number; rows: number[][]; time: number[]; frames: number[] | null; missing: number; damaged?: number };
 export type Report = { name: string; checked: boolean; seconds: number; rows: number; rate: number; issues: string[] };
 const TIME = /^(t|time|timestamp)(_s|_ms)?$/i, FRAME = /^frame(_index)?$/i, SKIP = /^(index|episode_index|task_index|task|episode)$/i;
 export const MAX_TEXT = 64 * 1024 * 1024;
@@ -7,11 +7,11 @@ export const MAX_TEXT = 64 * 1024 * 1024;
 /** CSV or TSV with a header row, or JSON Lines. Null: this file type has no machine check. */
 export function parse(name: string, body: string): Recording | null {
 	const ext = name.toLowerCase().split(".").pop();
-	let head: string[] = [], table: unknown[][] = [];
+	let head: string[] = [], table: unknown[][] = [], damaged = 0;
 	const sep = ext === "tsv" ? "\t" : ",", lines = ext === "csv" || ext === "tsv" || ext === "jsonl" ? body.split(/\r?\n/).filter((l) => l.trim()) : [];
 	if (ext === "csv" || ext === "tsv") { const [top = "", ...rest] = lines; head = split(top.replace(/^\uFEFF/, ""), sep).map((h) => h.trim()); table = rest.map((l) => split(l, sep)); }
 	else if (ext === "jsonl") {
-		const rows = lines.map((l) => { try { return JSON.parse(l) as Record<string, unknown>; } catch { return {}; } });
+		const rows = lines.map((l) => { try { const v: unknown = JSON.parse(l); if (v && typeof v === "object") return v as Record<string, unknown>; } catch { /* counted below */ } damaged++; return {}; });
 		const first = rows[0] ?? {}; // arrays such as observation.state become one column for each joint
 		const cols = Object.entries(first).flatMap(([k, v]): [string, number][] => Array.isArray(v) ? v.map((_, i) => [k, i]) : [[k, -1]]);
 		head = cols.map(([k, i]) => i < 0 ? k : `${k}.${i}`);
@@ -19,14 +19,15 @@ export function parse(name: string, body: string): Recording | null {
 	} else return null;
 	const num = (v: unknown) => typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
 	const t = head.findIndex((h) => TIME.test(h)), f = head.findIndex((h) => FRAME.test(h));
-	if (t < 0) return { seconds: 0, rows: [], time: [], frames: null, missing: 0 };
+	if (t < 0) return { seconds: 0, rows: [], time: [], frames: null, missing: 0, damaged };
 	const joints = head.flatMap((h, i) => i === t || i === f || SKIP.test(h) ? [] : [i]), scale = /_ms$/i.test(head[t]) ? 1000 : 1;
 	const time = table.map((r) => num(r[t]) / scale), rows = table.map((r) => joints.map((i) => num(r[i])));
-	return { seconds: time.length ? time[time.length - 1] - time[0] : 0, rows, time, frames: f < 0 ? null : table.map((r) => num(r[f])), missing: joints.length ? rows.filter((r) => r.some((x) => !Number.isFinite(x))).length : rows.length };
+	return { seconds: time.length ? time[time.length - 1] - time[0] : 0, rows, time, frames: f < 0 ? null : table.map((r) => num(r[f])), missing: joints.length ? rows.filter((r) => r.some((x) => !Number.isFinite(x))).length : rows.length, damaged };
 }
 export function check(name: string, r: Recording | null, rules: Rules): Report {
 	if (!r) return { name, checked: false, seconds: 0, rows: 0, rate: 0, issues: [] };
 	const issues: string[] = [], out = { name, checked: true, seconds: r.seconds, rows: r.rows.length, rate: r.seconds > 0 ? (r.rows.length - 1) / r.seconds : 0, issues };
+	if (r.damaged) { issues.push(`${r.damaged} ${r.damaged === 1 ? "line is" : "lines are"} not valid JSON.`); return out; }
 	if (r.rows.length < 2) { issues.push("There is no time column with two or more rows."); return out; }
 	if (!r.time.every(Number.isFinite)) { issues.push("A time value is missing."); return out; }
 	if (r.seconds < rules.min) issues.push(`Too short: ${r.seconds.toFixed(1)} s. The minimum is ${rules.min} s.`);

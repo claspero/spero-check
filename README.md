@@ -8,6 +8,7 @@ It finds:
 - time gaps, and time that goes back
 - rows with missing joint data
 - missing camera frame numbers
+- damaged lines in a JSON Lines file
 - the same file two times, and near copies
 
 ## Command line
