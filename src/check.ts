@@ -4,12 +4,12 @@ export type Report = { name: string; checked: boolean; seconds: number; rows: nu
 const TIME = /^(t|time|timestamp)(_s|_ms)?$/i, FRAME = /^frame(_index)?$/i, SKIP = /^(index|episode_index|task_index|task|episode)$/i;
 export const MAX_TEXT = 64 * 1024 * 1024;
 
-/** CSV with a header row, or JSON Lines. Null: this file type has no machine check. */
+/** CSV or TSV with a header row, or JSON Lines. Null: this file type has no machine check. */
 export function parse(name: string, body: string): Recording | null {
 	const ext = name.toLowerCase().split(".").pop();
 	let head: string[] = [], table: unknown[][] = [];
-	const lines = ext === "csv" || ext === "jsonl" ? body.split(/\r?\n/).filter((l) => l.trim()) : [];
-	if (ext === "csv") { const [top = "", ...rest] = lines; head = split(top.replace(/^\uFEFF/, "")).map((h) => h.trim()); table = rest.map((l) => split(l)); }
+	const sep = ext === "tsv" ? "\t" : ",", lines = ext === "csv" || ext === "tsv" || ext === "jsonl" ? body.split(/\r?\n/).filter((l) => l.trim()) : [];
+	if (ext === "csv" || ext === "tsv") { const [top = "", ...rest] = lines; head = split(top.replace(/^\uFEFF/, ""), sep).map((h) => h.trim()); table = rest.map((l) => split(l, sep)); }
 	else if (ext === "jsonl") {
 		const rows = lines.map((l) => { try { return JSON.parse(l) as Record<string, unknown>; } catch { return {}; } });
 		const first = rows[0] ?? {}; // arrays such as observation.state become one column for each joint
@@ -80,7 +80,7 @@ export function exampleFiles(): File[] {
 	});
 }
 /** Splits one CSV line. A quoted field can contain the separator, and "" is one quote. */
-function split(line: string, sep = ","): string[] {
+function split(line: string, sep: string): string[] {
 	if (!line.includes('"')) return line.split(sep);
 	const out: string[] = []; let cur = "", quoted = false;
 	for (let i = 0; i < line.length; i++) {

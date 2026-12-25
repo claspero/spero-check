@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { checkAll, MAX_TEXT, parse, type Rules } from "./check.ts";
 
 const HELP = `spero-check [--rules rules.json] <files...>
-  Run the machine check on CSV and JSONL recordings.
+  Run the machine check on CSV, TSV and JSONL recordings.
 
   --rules <file>  use the rules in this JSON file
   --json          print the report as JSON
@@ -21,7 +21,7 @@ async function check(paths: string[], file?: string, json?: boolean) {
   const rules = file ? JSON.parse(await readFile(file, "utf8")) as Rules : RULES;
   if (!rules || ![rules.min, rules.max, rules.gap].every(Number.isFinite) || ![rules.joints, rules.frames, rules.copies].every((x) => typeof x === "boolean")) throw new Error("The rules file needs min, max, gap, joints, frames and copies.");
   const files = [];
-  for (const p of paths) { const b = await openAsBlob(p); files.push({ name: basename(p), hash: createHash("sha256").update(new Uint8Array(await b.arrayBuffer())).digest("hex"), rec: b.size <= MAX_TEXT ? parse(p, /\.(csv|jsonl)$/i.test(p) ? await b.text() : "") : null }); }
+  for (const p of paths) { const b = await openAsBlob(p); files.push({ name: basename(p), hash: createHash("sha256").update(new Uint8Array(await b.arrayBuffer())).digest("hex"), rec: b.size <= MAX_TEXT ? parse(p, /\.(csv|tsv|jsonl)$/i.test(p) ? await b.text() : "") : null }); }
   const reports = checkAll(files, rules);
   if (json) { failed = reports.some((r) => r.issues.length); return console.log(JSON.stringify(reports, null, 2)); }
   for (const r of reports) {

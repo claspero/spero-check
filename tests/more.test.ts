@@ -22,3 +22,6 @@ test("a quoted CSV field can contain a comma", () => {
   const r = parse("a.csv", '"timestamp","joint, left","say ""hi"""\n"0.0","1","2"\n0.1,3,4')!;
   assert.deepEqual(r.rows, [[1, 2], [3, 4]]); assert.deepEqual(r.time, [0, 0.1]);
 });
+test("a TSV file gives the same result as a CSV file", () => {
+  assert.deepEqual(parse("a.tsv", csv(wave, "timestamp\tjoint_1", "\t")), parse("a.csv", csv(wave)));
+});

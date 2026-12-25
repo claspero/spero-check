@@ -1,6 +1,6 @@
 # spero-check
 
-Find bad robot recordings before you pay for them. This is the machine check of [Claspero](https://claspero.com), an encrypted procurement protocol for robot training data on Solana. It reads CSV and JSON Lines, sends nothing to a server, and has no runtime dependencies.
+Find bad robot recordings before you pay for them. This is the machine check of [Claspero](https://claspero.com), an encrypted procurement protocol for robot training data on Solana. It reads CSV, TSV and JSON Lines, sends nothing to a server, and has no runtime dependencies.
 
 It finds:
 
