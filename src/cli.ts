@@ -15,7 +15,7 @@ const HELP = `spero-check [--rules rules.json] <files or folders...>
 Exit code 1: a check failed. Exit code 2: the command could not run.`;
 /** The rules that the app fills in for a new brief. */
 /** Rules that run only when the rules file has them. */
-const EXTRA = ["still"] as const;
+const EXTRA = ["still", "jump"] as const;
 const RULES: Rules = { min: 10, max: 60, gap: 200, joints: true, frames: true, copies: true };
 let failed = false;
 const row = (ok: boolean, s: string) => { if (!ok) failed = true; console.log(`${ok ? "ok  " : "FAIL"}  ${s}`); };

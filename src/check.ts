@@ -1,4 +1,4 @@
-export type Rules = { min: number; max: number; gap: number; joints: boolean; frames: boolean; copies: boolean; still?: number };
+export type Rules = { min: number; max: number; gap: number; joints: boolean; frames: boolean; copies: boolean; still?: number; jump?: number };
 export type Recording = { seconds: number; rows: number[][]; time: number[]; frames: number[] | null; missing: number };
 export type Report = { name: string; checked: boolean; seconds: number; rows: number; issues: string[] };
 const TIME = /^(t|time|timestamp)(_s|_ms)?$/i, FRAME = /^frame(_index)?$/i, SKIP = /^(index|episode_index|task_index|task|episode)$/i;
@@ -39,6 +39,11 @@ export function check(name: string, r: Recording | null, rules: Rules): Report {
 		let start = 0, long = 0, from = 0;
 		for (let i = 1; i < r.rows.length; i++) { if (r.rows[i].some((x, j) => x !== r.rows[i - 1][j])) start = i; if (r.time[i] - r.time[start] > long) { long = r.time[i] - r.time[start]; from = r.time[start] - r.time[0]; } }
 		if (long > rules.still + 1e-9) issues.push(`No joint moves for ${long.toFixed(1)} s at ${from.toFixed(1)} s. The limit is ${rules.still} s.`);
+	}
+	if (rules.jump !== undefined) {
+		let most = 0, at = 0; // a missing value is NaN and cannot be the largest step
+		for (let i = 1; i < r.rows.length; i++) r.rows[i].forEach((x, j) => { const d = Math.abs(x - r.rows[i - 1][j]); if (d > most) { most = d; at = r.time[i] - r.time[0]; } });
+		if (most > rules.jump) issues.push(`A joint value jumps by ${Number(most.toPrecision(3))} at ${at.toFixed(1)} s. The limit is ${rules.jump}.`);
 	}
 	if (rules.joints && r.missing) issues.push(`Joint data is missing in ${r.missing} of ${r.rows.length} rows.`);
 	if (rules.frames) {

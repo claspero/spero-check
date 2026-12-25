@@ -41,3 +41,8 @@ test("the still rule finds a robot that stops", () => {
   assert.deepEqual(check("a", stop, { ...rules, still: 1 }).issues, []); assert.match(check("a", stop, { ...rules, still: 0.5 }).issues[0], /1\.0 s at 0\.5 s/);
   assert.deepEqual(check("a", stop, rules).issues, []); assert.deepEqual(check("a", parse("a.csv", csv(wave)), { ...rules, still: 0.1 }).issues, []);
 });
+test("the jump rule finds a value that a robot cannot reach", () => {
+  const r = parse("a.csv", csv((i) => i === 20 ? 9 : wave(i)))!, lost = parse("a.csv", csv((i) => i === 20 ? "" : wave(i)))!;
+  assert.match(check("a", r, { ...rules, jump: 1 }).issues[0], /jumps by 9\.\d+ at 1\.1 s/); assert.deepEqual(check("a", r, rules).issues, []);
+  assert.deepEqual(check("a", lost, { ...rules, joints: false, jump: 1 }).issues, []);
+});

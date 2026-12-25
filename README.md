@@ -39,6 +39,7 @@ These rules run only when the rules file has them.
 | Rule | Finds |
 |---|---|
 | `still` | No joint value changes for more than this number of seconds |
+| `jump` | A joint value changes by more than this between two rows. Use the unit of the recording |
 
 ## Library
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.0
+
+- Extra rule `jump`: find a joint value that changes too much between two rows.
+
 ## v0.7.0
 
 - Extra rule `still`: find a part where no joint moves.
