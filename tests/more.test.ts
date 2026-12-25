@@ -30,3 +30,9 @@ test("a folder is checked in name order", async (t) => {
   const r = run("--json", d); assert.equal(r.status, 0, r.stderr); assert.deepEqual(JSON.parse(r.stdout).map((x: { name: string }) => x.name), ["example_01.csv", "example_02.csv", "example_03.csv"]);
   assert.equal(run(join(d, "more")).status, 2); assert.equal(run(join(d, "nothing")).status, 2);
 });
+test("a rules file can have only the rules that change", async (t) => {
+  const d = await folder(t), f = join(d, "a.csv"), rule = async (v: unknown) => { const p = join(d, "r.json"); await writeFile(p, JSON.stringify(v)); return run("--rules", p, f); };
+  await writeFile(f, csv(wave)); assert.match(run(f).stdout, /Too short/);
+  assert.equal((await rule({ min: 1, frames: false })).status, 0);
+  const x = await rule({ mim: 1 }); assert.equal(x.status, 2); assert.match(x.stderr, /unknown rule: mim/); assert.equal((await rule({ min: "1" })).status, 2);
+});

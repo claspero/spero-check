@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0
+
+- A rules file can have only the rules that you change. An unknown rule stops the tool.
+
 ## v0.5.0
 
 - Folders: give the tool a folder and it checks each file in it.

@@ -26,6 +26,8 @@ node dist/cli.js --rules rules.json recordings/*.csv
 
 Add `--json` to print the report as JSON for a script.
 
+A rule that is not in the file keeps the value above. An unknown rule stops the tool, so a spelling error cannot hide a check.
+
 `min` and `max` are seconds. `gap` is the largest time between two rows, in milliseconds. The [recording format](https://docs.claspero.com/recording-format) shows the column names.
 
 Exit code 1 means that a check failed. Exit code 2 means that the command could not run.
