@@ -51,6 +51,8 @@ const reports = checkAll([{ name: "a.csv", hash, rec: parse("a.csv", text) }], r
 reports[0].issues; // [] when the file is good
 ```
 
+`summary(reports)` gives the totals: files, passed, failed, unchecked, and the seconds of good data.
+
 `hash` is a text that is the same only for the same file, for example SHA-256.
 
 ## What it cannot do

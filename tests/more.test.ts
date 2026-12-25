@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { check, checkAll, exampleFiles, parse, type Rules } from "../src/check.ts";
+import { check, checkAll, exampleFiles, parse, summary, type Rules } from "../src/check.ts";
 
 const rules: Rules = { min: 1, max: 60, gap: 200, joints: true, frames: false, copies: true };
 const run = (...a: string[]) => spawnSync(process.execPath, ["src/cli.ts", ...a], { encoding: "utf8" });
@@ -49,4 +49,9 @@ test("the jump rule finds a value that a robot cannot reach", () => {
 test("the rate rule finds a recording with too few rows", () => {
   const r = parse("a.csv", csv(wave))!; assert.equal(Math.round(check("a", r, rules).rate), 20);
   assert.deepEqual(check("a", r, { ...rules, rate: 20 }).issues, []); assert.match(check("a", r, { ...rules, rate: 30 }).issues[0], /20\.0 rows.*30/);
+});
+test("the summary counts each file once", async () => {
+  const files = await Promise.all(exampleFiles().map(async (f, i) => ({ name: f.name, hash: i === 21 ? "10" : String(i), rec: parse(f.name, await f.text()) })));
+  const s = summary(checkAll([...files, { name: "a.mp4", hash: "v", rec: null }], { ...rules, min: 10, frames: true }));
+  assert.deepEqual([s.files, s.passed, s.failed, s.unchecked], [26, 20, 5, 1]); assert.ok(s.seconds > 200);
 });

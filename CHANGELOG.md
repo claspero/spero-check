@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.10.0
+
+- `summary`: the totals of a batch. The command line tool shows them in the last line.
+
 ## v0.9.0
 
 - Each report shows `rate`, the rows for each second. Extra rule `rate`: set a minimum.

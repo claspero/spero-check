@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
-import { checkAll, MAX_TEXT, parse, type Rules } from "./check.ts";
+import { checkAll, MAX_TEXT, parse, summary, type Rules } from "./check.ts";
 
 const HELP = `spero-check [--rules rules.json] <files or folders...>
   Run the machine check on CSV, TSV and JSONL recordings.
@@ -35,6 +35,7 @@ async function check(paths: string[], file?: string, json?: boolean) {
     else if (r.checked) row(true, `${r.name}, ${r.seconds.toFixed(1)} s, ${r.rate.toFixed(0)} Hz`);
     else console.log(`info  ${r.name}: this file has no machine check.`);
   }
+  const s = summary(reports); console.log(`info  ${s.passed} passed, ${s.failed} failed, ${s.unchecked} without a check. Good data: ${(s.seconds / 60).toFixed(1)} minutes.`);
 }
 
 try {

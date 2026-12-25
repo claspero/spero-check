@@ -101,3 +101,8 @@ function split(line: string, sep: string): string[] {
 	}
 	return [...out, cur];
 }
+/** Totals for one batch. `seconds` counts only the files that passed. */
+export const summary = (reports: Report[]) => ({
+	files: reports.length, passed: reports.filter((r) => r.checked && !r.issues.length).length, failed: reports.filter((r) => r.issues.length).length,
+	unchecked: reports.filter((r) => !r.checked && !r.issues.length).length, seconds: reports.reduce((n, r) => r.checked && !r.issues.length ? n + r.seconds : n, 0),
+});
