@@ -1,0 +1,48 @@
+{
+  "name": "spero-check",
+  "version": "0.1.0",
+  "description": "Find bad robot recordings before you pay for them. Library and command line tool for CSV and JSONL recordings.",
+  "license": "Apache-2.0",
+  "author": "Claspero",
+  "type": "module",
+  "main": "dist/check.js",
+  "types": "dist/check.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/check.d.ts",
+      "import": "./dist/check.js"
+    }
+  },
+  "bin": {
+    "spero-check": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "prepare": "npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/claspero/spero-check.git"
+  },
+  "homepage": "https://docs.claspero.com",
+  "keywords": [
+    "claspero",
+    "robotics",
+    "training-data",
+    "data-quality",
+    "teleoperation"
+  ],
+  "devDependencies": {
+    "@types/node": "26.1.1",
+    "typescript": "5.9.3"
+  }
+}
