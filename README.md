@@ -16,7 +16,7 @@ Clone this repository, then build the package:
 
 ```sh
 npm ci
-node dist/cli.js recordings/*.csv
+node dist/cli.js recordings/
 node dist/cli.js --rules rules.json recordings/*.csv
 ```
 

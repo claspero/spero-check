@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.0
+
+- Folders: give the tool a folder and it checks each file in it.
+
 ## v0.4.0
 
 - TSV recordings.

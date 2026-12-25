@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 import { openAsBlob } from "node:fs";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { basename } from "node:path";
+import { readdir, readFile, stat } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { checkAll, MAX_TEXT, parse, type Rules } from "./check.ts";
 
-const HELP = `spero-check [--rules rules.json] <files...>
+const HELP = `spero-check [--rules rules.json] <files or folders...>
   Run the machine check on CSV, TSV and JSONL recordings.
 
   --rules <file>  use the rules in this JSON file
@@ -17,11 +17,14 @@ Exit code 1: a check failed. Exit code 2: the command could not run.`;
 const RULES: Rules = { min: 10, max: 60, gap: 200, joints: true, frames: true, copies: true };
 let failed = false;
 const row = (ok: boolean, s: string) => { if (!ok) failed = true; console.log(`${ok ? "ok  " : "FAIL"}  ${s}`); };
+/** A folder becomes the files in it, in name order. It does not open folders in the folder. */
+const expand = async (p: string) => (await stat(p)).isDirectory() ? (await readdir(p, { withFileTypes: true })).filter((e) => e.isFile() && !e.name.startsWith(".")).map((e) => join(p, e.name)).sort() : [p];
 async function check(paths: string[], file?: string, json?: boolean) {
   const rules = file ? JSON.parse(await readFile(file, "utf8")) as Rules : RULES;
   if (!rules || ![rules.min, rules.max, rules.gap].every(Number.isFinite) || ![rules.joints, rules.frames, rules.copies].every((x) => typeof x === "boolean")) throw new Error("The rules file needs min, max, gap, joints, frames and copies.");
   const files = [];
-  for (const p of paths) { const b = await openAsBlob(p); files.push({ name: basename(p), hash: createHash("sha256").update(new Uint8Array(await b.arrayBuffer())).digest("hex"), rec: b.size <= MAX_TEXT ? parse(p, /\.(csv|tsv|jsonl)$/i.test(p) ? await b.text() : "") : null }); }
+  for (const p of (await Promise.all(paths.map(expand))).flat()) { const b = await openAsBlob(p); files.push({ name: basename(p), hash: createHash("sha256").update(new Uint8Array(await b.arrayBuffer())).digest("hex"), rec: b.size <= MAX_TEXT ? parse(p, /\.(csv|tsv|jsonl)$/i.test(p) ? await b.text() : "") : null }); }
+  if (!files.length) throw new Error("There are no files to check.");
   const reports = checkAll(files, rules);
   if (json) { failed = reports.some((r) => r.issues.length); return console.log(JSON.stringify(reports, null, 2)); }
   for (const r of reports) {

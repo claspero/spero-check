@@ -25,3 +25,8 @@ test("a quoted CSV field can contain a comma", () => {
 test("a TSV file gives the same result as a CSV file", () => {
   assert.deepEqual(parse("a.tsv", csv(wave, "timestamp\tjoint_1", "\t")), parse("a.csv", csv(wave)));
 });
+test("a folder is checked in name order", async (t) => {
+  const d = await folder(t); await mkdir(join(d, "more")); await writeFile(join(d, ".hidden"), "x"); for (const f of exampleFiles().slice(0, 3).reverse()) await writeFile(join(d, f.name), await f.text());
+  const r = run("--json", d); assert.equal(r.status, 0, r.stderr); assert.deepEqual(JSON.parse(r.stdout).map((x: { name: string }) => x.name), ["example_01.csv", "example_02.csv", "example_03.csv"]);
+  assert.equal(run(join(d, "more")).status, 2); assert.equal(run(join(d, "nothing")).status, 2);
+});
