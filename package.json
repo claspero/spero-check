@@ -1,6 +1,6 @@
 {
   "name": "spero-check",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Find bad robot recordings before you pay for them. Library and command line tool for CSV and JSONL recordings.",
   "license": "Apache-2.0",
   "author": "Claspero",

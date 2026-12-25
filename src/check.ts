@@ -9,7 +9,7 @@ export function parse(name: string, body: string): Recording | null {
 	const ext = name.toLowerCase().split(".").pop();
 	let head: string[] = [], table: unknown[][] = [];
 	const lines = ext === "csv" || ext === "jsonl" ? body.split(/\r?\n/).filter((l) => l.trim()) : [];
-	if (ext === "csv") { head = (lines[0] ?? "").replace(/^\uFEFF/, "").split(",").map((h) => h.trim().replace(/^"|"$/g, "")); table = lines.slice(1).map((l) => l.split(",")); }
+	if (ext === "csv") { const [top = "", ...rest] = lines; head = split(top.replace(/^\uFEFF/, "")).map((h) => h.trim()); table = rest.map((l) => split(l)); }
 	else if (ext === "jsonl") {
 		const rows = lines.map((l) => { try { return JSON.parse(l) as Record<string, unknown>; } catch { return {}; } });
 		const first = rows[0] ?? {}; // arrays such as observation.state become one column for each joint
@@ -78,4 +78,15 @@ export function exampleFiles(): File[] {
 		bodies.push(k === 22 ? bodies[10] : lines.join("\n") + "\n");
 		return new File([bodies[n]], `example_${String(k).padStart(2, "0")}.csv`, { type: "text/csv" });
 	});
+}
+/** Splits one CSV line. A quoted field can contain the separator, and "" is one quote. */
+function split(line: string, sep = ","): string[] {
+	if (!line.includes('"')) return line.split(sep);
+	const out: string[] = []; let cur = "", quoted = false;
+	for (let i = 0; i < line.length; i++) {
+		const c = line[i];
+		if (c === '"') { if (quoted && line[i + 1] === '"') { cur += c; i++; } else quoted = !quoted; }
+		else if (c === sep && !quoted) { out.push(cur); cur = ""; } else cur += c;
+	}
+	return [...out, cur];
 }

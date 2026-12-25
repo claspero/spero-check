@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.0
+
+- Quoted CSV fields: a field can contain a comma or a quote. Before, such a row moved its values to the wrong columns.
+
 ## v0.2.0
 
 - `--json`: print the report as JSON for a script.

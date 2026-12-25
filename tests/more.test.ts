@@ -18,3 +18,7 @@ test("the JSON report has one entry for each file", async (t) => {
   const r = run("--json", join(d, a.name), join(d, b.name)), j = JSON.parse(r.stdout);
   assert.equal(r.status, 1); assert.deepEqual(j.map((x: { issues: string[] }) => x.issues.length), [0, 1]); assert.equal(j[1].name, b.name);
 });
+test("a quoted CSV field can contain a comma", () => {
+  const r = parse("a.csv", '"timestamp","joint, left","say ""hi"""\n"0.0","1","2"\n0.1,3,4')!;
+  assert.deepEqual(r.rows, [[1, 2], [3, 4]]); assert.deepEqual(r.time, [0, 0.1]);
+});
