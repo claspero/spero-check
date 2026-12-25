@@ -15,7 +15,7 @@ const HELP = `spero-check [--rules rules.json] <files or folders...>
 Exit code 1: a check failed. Exit code 2: the command could not run.`;
 /** The rules that the app fills in for a new brief. */
 /** Rules that run only when the rules file has them. */
-const EXTRA = ["still", "jump"] as const;
+const EXTRA = ["still", "jump", "rate"] as const;
 const RULES: Rules = { min: 10, max: 60, gap: 200, joints: true, frames: true, copies: true };
 let failed = false;
 const row = (ok: boolean, s: string) => { if (!ok) failed = true; console.log(`${ok ? "ok  " : "FAIL"}  ${s}`); };
@@ -32,7 +32,7 @@ async function check(paths: string[], file?: string, json?: boolean) {
   if (json) { failed = reports.some((r) => r.issues.length); return console.log(JSON.stringify(reports, null, 2)); }
   for (const r of reports) {
     if (r.issues.length) row(false, `${r.name}: ${r.issues.join(" ")}`);
-    else if (r.checked) row(true, `${r.name}, ${r.seconds.toFixed(1)} s`);
+    else if (r.checked) row(true, `${r.name}, ${r.seconds.toFixed(1)} s, ${r.rate.toFixed(0)} Hz`);
     else console.log(`info  ${r.name}: this file has no machine check.`);
   }
 }

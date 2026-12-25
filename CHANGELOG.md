@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.0
+
+- Each report shows `rate`, the rows for each second. Extra rule `rate`: set a minimum.
+
 ## v0.8.0
 
 - Extra rule `jump`: find a joint value that changes too much between two rows.

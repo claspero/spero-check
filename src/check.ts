@@ -1,6 +1,6 @@
-export type Rules = { min: number; max: number; gap: number; joints: boolean; frames: boolean; copies: boolean; still?: number; jump?: number };
+export type Rules = { min: number; max: number; gap: number; joints: boolean; frames: boolean; copies: boolean; still?: number; jump?: number; rate?: number };
 export type Recording = { seconds: number; rows: number[][]; time: number[]; frames: number[] | null; missing: number };
-export type Report = { name: string; checked: boolean; seconds: number; rows: number; issues: string[] };
+export type Report = { name: string; checked: boolean; seconds: number; rows: number; rate: number; issues: string[] };
 const TIME = /^(t|time|timestamp)(_s|_ms)?$/i, FRAME = /^frame(_index)?$/i, SKIP = /^(index|episode_index|task_index|task|episode)$/i;
 export const MAX_TEXT = 64 * 1024 * 1024;
 
@@ -25,8 +25,8 @@ export function parse(name: string, body: string): Recording | null {
 	return { seconds: time.length ? time[time.length - 1] - time[0] : 0, rows, time, frames: f < 0 ? null : table.map((r) => num(r[f])), missing: joints.length ? rows.filter((r) => r.some((x) => !Number.isFinite(x))).length : rows.length };
 }
 export function check(name: string, r: Recording | null, rules: Rules): Report {
-	if (!r) return { name, checked: false, seconds: 0, rows: 0, issues: [] };
-	const issues: string[] = [], out = { name, checked: true, seconds: r.seconds, rows: r.rows.length, issues };
+	if (!r) return { name, checked: false, seconds: 0, rows: 0, rate: 0, issues: [] };
+	const issues: string[] = [], out = { name, checked: true, seconds: r.seconds, rows: r.rows.length, rate: r.seconds > 0 ? (r.rows.length - 1) / r.seconds : 0, issues };
 	if (r.rows.length < 2) { issues.push("There is no time column with two or more rows."); return out; }
 	if (!r.time.every(Number.isFinite)) { issues.push("A time value is missing."); return out; }
 	if (r.seconds < rules.min) issues.push(`Too short: ${r.seconds.toFixed(1)} s. The minimum is ${rules.min} s.`);
@@ -35,6 +35,7 @@ export function check(name: string, r: Recording | null, rules: Rules): Report {
 	for (let i = 1; i < r.time.length; i++) { const d = r.time[i] - r.time[i - 1]; if (d <= 0) back = true; if (d > gap) { gap = d; at = r.time[i - 1] - r.time[0]; } }
 	if (back) issues.push("The time does not increase in every row.");
 	if (gap * 1000 > rules.gap + 1e-6) issues.push(`Time gap of ${Math.round(gap * 1000)} ms at ${at.toFixed(1)} s. The limit is ${rules.gap} ms.`);
+	if (rules.rate !== undefined && out.rate < rules.rate - 1e-6) issues.push(`Only ${out.rate.toFixed(1)} rows for each second. The minimum is ${rules.rate}.`);
 	if (rules.still !== undefined) {
 		let start = 0, long = 0, from = 0;
 		for (let i = 1; i < r.rows.length; i++) { if (r.rows[i].some((x, j) => x !== r.rows[i - 1][j])) start = i; if (r.time[i] - r.time[start] > long) { long = r.time[i] - r.time[start]; from = r.time[start] - r.time[0]; } }

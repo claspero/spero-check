@@ -46,3 +46,7 @@ test("the jump rule finds a value that a robot cannot reach", () => {
   assert.match(check("a", r, { ...rules, jump: 1 }).issues[0], /jumps by 9\.\d+ at 1\.1 s/); assert.deepEqual(check("a", r, rules).issues, []);
   assert.deepEqual(check("a", lost, { ...rules, joints: false, jump: 1 }).issues, []);
 });
+test("the rate rule finds a recording with too few rows", () => {
+  const r = parse("a.csv", csv(wave))!; assert.equal(Math.round(check("a", r, rules).rate), 20);
+  assert.deepEqual(check("a", r, { ...rules, rate: 20 }).issues, []); assert.match(check("a", r, { ...rules, rate: 30 }).issues[0], /20\.0 rows.*30/);
+});
