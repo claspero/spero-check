@@ -9,17 +9,22 @@ import { checkAll, MAX_TEXT, parse, type Rules } from "./check.ts";
 const HELP = `spero-check [--rules rules.json] <files...>
   Run the machine check on CSV and JSONL recordings.
 
+  --rules <file>  use the rules in this JSON file
+  --json          print the report as JSON
+
 Exit code 1: a check failed. Exit code 2: the command could not run.`;
 /** The rules that the app fills in for a new brief. */
 const RULES: Rules = { min: 10, max: 60, gap: 200, joints: true, frames: true, copies: true };
 let failed = false;
 const row = (ok: boolean, s: string) => { if (!ok) failed = true; console.log(`${ok ? "ok  " : "FAIL"}  ${s}`); };
-async function check(paths: string[], file?: string) {
+async function check(paths: string[], file?: string, json?: boolean) {
   const rules = file ? JSON.parse(await readFile(file, "utf8")) as Rules : RULES;
   if (!rules || ![rules.min, rules.max, rules.gap].every(Number.isFinite) || ![rules.joints, rules.frames, rules.copies].every((x) => typeof x === "boolean")) throw new Error("The rules file needs min, max, gap, joints, frames and copies.");
   const files = [];
   for (const p of paths) { const b = await openAsBlob(p); files.push({ name: basename(p), hash: createHash("sha256").update(new Uint8Array(await b.arrayBuffer())).digest("hex"), rec: b.size <= MAX_TEXT ? parse(p, /\.(csv|jsonl)$/i.test(p) ? await b.text() : "") : null }); }
-  for (const r of checkAll(files, rules)) {
+  const reports = checkAll(files, rules);
+  if (json) { failed = reports.some((r) => r.issues.length); return console.log(JSON.stringify(reports, null, 2)); }
+  for (const r of reports) {
     if (r.issues.length) row(false, `${r.name}: ${r.issues.join(" ")}`);
     else if (r.checked) row(true, `${r.name}, ${r.seconds.toFixed(1)} s`);
     else console.log(`info  ${r.name}: this file has no machine check.`);
@@ -27,9 +32,9 @@ async function check(paths: string[], file?: string) {
 }
 
 try {
-  const { values: v, positionals: files } = parseArgs({ allowPositionals: true, options: { help: { type: "boolean", short: "h" }, rules: { type: "string" } } });
+  const { values: v, positionals: files } = parseArgs({ allowPositionals: true, options: { help: { type: "boolean", short: "h" }, rules: { type: "string" }, json: { type: "boolean" } } });
   if (v.help) console.log(HELP);
-  else if (files.length) await check(files, v.rules);
+  else if (files.length) await check(files, v.rules, v.json);
   else throw new Error(`Add one file.\n\n${HELP}`);
   process.exitCode = failed ? 1 : 0;
 } catch (e) { console.error(e instanceof Error ? e.message : e); process.exitCode = 2; }

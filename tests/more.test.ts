@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+import { check, checkAll, exampleFiles, parse, type Rules } from "../src/check.ts";
+
+const rules: Rules = { min: 1, max: 60, gap: 200, joints: true, frames: false, copies: true };
+const run = (...a: string[]) => spawnSync(process.execPath, ["src/cli.ts", ...a], { encoding: "utf8" });
+const folder = async (t: TestContext) => { const d = await mkdtemp(join(tmpdir(), "spero-")); t.after(() => rm(d, { recursive: true })); return d; };
+/** 41 rows at 20 Hz. `f` gives the joint value at each row. */
+const csv = (f: (i: number) => string | number, head = "timestamp,joint_1", sep = ",") => [head, ...Array.from({ length: 41 }, (_, i) => `${(i / 20).toFixed(2)}${sep}${f(i)}`)].join("\n");
+const wave = (i: number) => Math.sin(i / 5).toFixed(4);
+
+test("the JSON report has one entry for each file", async (t) => {
+  const d = await folder(t), [a, , , b] = exampleFiles(); for (const f of [a, b]) await writeFile(join(d, f.name), await f.text());
+  const r = run("--json", join(d, a.name), join(d, b.name)), j = JSON.parse(r.stdout);
+  assert.equal(r.status, 1); assert.deepEqual(j.map((x: { issues: string[] }) => x.issues.length), [0, 1]); assert.equal(j[1].name, b.name);
+});
